@@ -141,6 +141,8 @@ fun LockClock(
             color = tint,
             shadow = Shadow(Color.Black.copy(alpha = 0.22f), Offset(0f, 1f), 12f),
         )
+        val iosDate = style == ClockStyle.IOS && showClock
+        if (iosDate && showDate) DateWeatherRow(date, weather, tint, dateStyle, scale, align, top = 0.dp)
         if (showClock) AnimatedContent(
             targetState = style,
             transitionSpec = {
@@ -151,14 +153,19 @@ fun LockClock(
             contentAlignment = if (align == ClockAlign.START) Alignment.TopStart else Alignment.TopCenter,
             label = "clockStyle",
         ) { st -> ClockFace(st, hh, mm, scale, horizontal, tint, tint2) }
-        if (showDate) Row(Modifier.padding(start = if (align == ClockAlign.START) 6.dp else 0.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(text = date, style = dateStyle)
-            if (weather != null) {
-                Spacer(Modifier.width(10.dp))
-                Icon(weatherIcon(weather.code, weather.isDay), null, tint = tint, modifier = Modifier.size((26f * scale.coerceIn(0.9f, 1.3f)).dp))
-                Spacer(Modifier.width(4.dp))
-                Text("${weather.temp}°" + if (weather.fahrenheit) "F" else "", style = dateStyle)
-            }
+        if (showDate && !iosDate) DateWeatherRow(date, weather, tint, dateStyle, scale, align, top = 10.dp)
+    }
+}
+
+@Composable
+private fun DateWeatherRow(date: String, weather: WeatherUi?, tint: Color, dateStyle: TextStyle, scale: Float, align: ClockAlign, top: androidx.compose.ui.unit.Dp) {
+    Row(Modifier.padding(start = if (align == ClockAlign.START) 6.dp else 0.dp, top = top), verticalAlignment = Alignment.CenterVertically) {
+        Text(text = date, style = dateStyle)
+        if (weather != null) {
+            Spacer(Modifier.width(10.dp))
+            Icon(weatherIcon(weather.code, weather.isDay), null, tint = tint, modifier = Modifier.size((26f * scale.coerceIn(0.9f, 1.3f)).dp))
+            Spacer(Modifier.width(4.dp))
+            Text("${weather.temp}°" + if (weather.fahrenheit) "F" else "", style = dateStyle)
         }
     }
 }
@@ -206,6 +213,10 @@ private fun ClockFace(style: ClockStyle, hh: String, mm: String, scale: Float, h
             FontFamily(Font(R.font.google_sans_flex, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(800)))),
             hh, mm, tint, tint2, scale,
         )
+        ClockStyle.IOS -> Column(horizontalAlignment = h) {
+            GlassDigits(hh, scale)
+            Box(Modifier.tuckUp(150f * scale * 0.2f)) { GlassDigits(mm, scale) }
+        }
         ClockStyle.INLINE -> Row(verticalAlignment = Alignment.CenterVertically) {
             Digits(hh, 88f, 520, tint, scale, colorEnd = mid)
             Colon(88f, mid, scale)
@@ -216,6 +227,16 @@ private fun ClockFace(style: ClockStyle, hh: String, mm: String, scale: Float, h
             Colon(56f, mid, scale)
             Digits(mm, 56f, 600, mid, scale, colorEnd = tint2, depth = false)
         }
+    }
+}
+
+/** Relógio de vidro (iOS): números altos e estreitos, preenchimento translúcido + contorno fino claro. */
+@Composable
+private fun GlassDigits(text: String, scale: Float) {
+    val glass = Color.White
+    Box {
+        Digits(text, 150f, 300, glass.copy(alpha = 0.34f), scale, width = 62f, depth = false)
+        Digits(text, 150f, 300, glass.copy(alpha = 0.70f), scale, width = 62f, outline = true, depth = false)
     }
 }
 
